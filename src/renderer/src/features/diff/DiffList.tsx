@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { useCallback, useImperativeHandle, useRef, type Ref } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref, type RefObject } from 'react'
 import type { DiffResult, FileDiff } from '../../../../shared/domain'
 import type { Layout } from './DiffTable'
 import { FileCard } from './FileCard'
@@ -31,6 +31,7 @@ const HUNK_OFFSET = HEADER + 8
 /** Virtualized list of file cards — only cards near the viewport are rendered. */
 export function DiffList({ ref, files, result, layout, review, activeId, onActiveChange }: DiffListProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const viewportHeight = useElementHeight(scrollRef)
 
   const estimateSize = useCallback(
     (index: number) => {
@@ -49,7 +50,9 @@ export function DiffList({ ref, files, result, layout, review, activeId, onActiv
     getItemKey: (index) => files[index]!.id,
     overscan: 2,
     paddingStart: CARD_GAP,
-    paddingEnd: CARD_GAP,
+    // Scroll past the end, like an editor: lets any file's header reach the
+    // top, so jumping to (or collapsing) one of the last files lines up too.
+    paddingEnd: Math.max(CARD_GAP, viewportHeight - HEADER - 2 * CARD_GAP),
     onChange: (instance) => {
       const offset = (instance.scrollOffset ?? 0) + 1
       const item = instance.getVirtualItems().find((v) => v.end - CARD_GAP > offset)
@@ -57,6 +60,33 @@ export function DiffList({ ref, files, result, layout, review, activeId, onActiv
       if (file && file.id !== activeId) onActiveChange(file.id)
     },
   })
+
+  // Collapsing a file whose header is stuck at the top would normally keep the
+  // content *below* it in place, so the next file jumps under the cursor.
+  // Instead, anchor the toggled file: its header stays where it was.
+  const anchor = useRef<{ index: number; offset: number } | null>(null)
+  virtualizer.shouldAdjustScrollPositionOnItemSizeChange = (item, _delta, instance) => {
+    const pending = anchor.current
+    if (pending?.index === item.index) {
+      anchor.current = null
+      instance.scrollToOffset(pending.offset)
+      return false
+    }
+    return item.start < (instance.scrollOffset ?? 0) // default behaviour
+  }
+
+  const anchored = useCallback(
+    (toggle: (file: FileDiff) => unknown) => (file: FileDiff) => {
+      const index = files.indexOf(file)
+      const start = virtualizer.measurementsCache[index]?.start
+      const scrollTop = scrollRef.current?.scrollTop ?? 0
+      anchor.current = start !== undefined && scrollTop > start ? { index, offset: start } : null
+      toggle(file)
+    },
+    [files, virtualizer],
+  )
+  const onToggleViewed = useMemo(() => anchored(review.toggleViewed), [anchored, review.toggleViewed])
+  const onToggleCollapsed = useMemo(() => anchored(review.toggleCollapsed), [anchored, review.toggleCollapsed])
 
   useImperativeHandle(
     ref,
@@ -107,8 +137,8 @@ export function DiffList({ ref, files, result, layout, review, activeId, onActiv
                 newRevision={result.newRevision}
                 fileLines={context.lines}
                 expansions={context.expansions}
-                onToggleViewed={review.toggleViewed}
-                onToggleCollapsed={review.toggleCollapsed}
+                onToggleViewed={onToggleViewed}
+                onToggleCollapsed={onToggleCollapsed}
                 onExpand={review.expand}
               />
             </div>
@@ -117,4 +147,16 @@ export function DiffList({ ref, files, result, layout, review, activeId, onActiv
       </div>
     </div>
   )
+}
+
+function useElementHeight(ref: RefObject<HTMLElement | null>): number {
+  const [height, setHeight] = useState(0)
+  useEffect(() => {
+    const element = ref.current
+    if (!element) return
+    const observer = new ResizeObserver(() => setHeight(element.clientHeight))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [ref])
+  return height
 }
