@@ -33,15 +33,43 @@
   position: sticky;
   top: 0;
   z-index: 2;
+  /* The header draws its own border over the card's, so it stays boxed in
+     while stuck after the card's top edge has scrolled away. */
+  margin: -1px -1px 0;
+  border: 1px solid var(--border);
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 8px;
   height: var(--file-header-height);
   padding: 0 12px 0 6px;
   background: var(--bg-raised);
-  border-bottom: 1px solid var(--border);
   border-radius: var(--radius) var(--radius) 0 0;
   user-select: none;
+}
+
+/* Fill the area outside the rounded top corners so rows scrolling under a
+   stuck header don't peek through. */
+.file__header::before,
+.file__header::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  width: var(--radius);
+  height: var(--radius);
+  pointer-events: none;
+}
+.file__header::before {
+  left: -1px;
+  background: radial-gradient(circle at 100% 100%, transparent calc(var(--radius) - 0.5px), var(--bg) var(--radius));
+}
+.file__header::after {
+  right: -1px;
+  background: radial-gradient(circle at 0 100%, transparent calc(var(--radius) - 0.5px), var(--bg) var(--radius));
+}
+
+.file--active .file__header {
+  border-color: #3a4554;
 }
 
 .file__toggle {
@@ -311,6 +339,6 @@
 
 /* A collapsed card is just its header. */
 .file__header:last-child {
-  border-bottom: 0;
+  margin-bottom: -1px;
   border-radius: var(--radius);
 }

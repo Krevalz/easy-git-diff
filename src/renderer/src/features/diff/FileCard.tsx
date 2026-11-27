@@ -27,10 +27,14 @@ export const FileCard = memo(function FileCard(props: FileCardProps) {
 
   return (
     <article className={`file ${active ? 'file--active' : ''}`} data-file-id={file.id}>
-      <header className="file__header">
+      {/* The whole header toggles collapse; the chevron button keeps it keyboard-accessible. */}
+      <header className="file__header" onClick={() => onToggleCollapsed(file)}>
         <button
           className="file__toggle"
-          onClick={() => onToggleCollapsed(file)}
+          onClick={(e) => {
+            e.stopPropagation()
+            onToggleCollapsed(file)
+          }}
           aria-expanded={!collapsed}
           aria-label={collapsed ? 'Expand file' : 'Collapse file'}
         >
@@ -42,7 +46,7 @@ export const FileCard = memo(function FileCard(props: FileCardProps) {
           {file.additions > 0 && <span className="add-count">+{file.additions}</span>}
           {file.deletions > 0 && <span className="del-count">−{file.deletions}</span>}
         </span>
-        <label className={`file__viewed ${viewed ? 'file__viewed--on' : ''}`}>
+        <label className={`file__viewed ${viewed ? 'file__viewed--on' : ''}`} onClick={(e) => e.stopPropagation()}>
           <input type="checkbox" checked={viewed} onChange={() => onToggleViewed(file)} />
           <span className="file__viewed-box">{viewed && <Icon name="check" size={12} />}</span>
           Viewed

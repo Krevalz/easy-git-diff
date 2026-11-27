@@ -35,7 +35,6 @@
 }
 .tree__row--active {
   background: var(--bg-active);
-  box-shadow: inset 2px 0 0 var(--accent);
 }
 .tree__row--viewed .tree__name {
   color: var(--fg-subtle);
