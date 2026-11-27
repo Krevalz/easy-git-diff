@@ -7,7 +7,7 @@ import type { Layout } from '../diff/DiffTable'
 import { useReviewState } from '../diff/useReviewState'
 import { QuickOpen } from '../quickOpen/QuickOpen'
 import { FileTree } from '../tree/FileTree'
-import { Toolbar } from './Toolbar'
+import { TitleBar } from './TitleBar'
 import { useComparison } from './useComparison'
 import { usePersistentState } from './usePersistentState'
 import { useDiff, useRefs, useRepoChangeTick } from './useRepoData'
@@ -92,7 +92,8 @@ export function RepoView({ session }: { session: RepoSession }) {
 
   return (
     <div className="repo">
-      <Toolbar
+      <TitleBar
+        session={session}
         refs={refs.value}
         comparison={comparison}
         layout={layout}
@@ -103,10 +104,6 @@ export function RepoView({ session }: { session: RepoSession }) {
       <div className="repo__body">
         <aside className="sidebar">
           <div className="sidebar__header">
-            <div className="sidebar__repo" title={session.root}>
-              <Icon name="repo" size={14} />
-              {session.name}
-            </div>
             <div className="text-input-wrap">
               <Icon name="search" size={14} />
               <input

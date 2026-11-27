@@ -1,7 +1,8 @@
 import { ipcMain } from 'electron'
-import { extname } from 'node:path'
-import type { GitRepository } from '../core/git/repository'
-import type { DiffRequest } from '../shared/domain'
+import { homedir } from 'node:os'
+import { basename, extname } from 'node:path'
+import { GitRepository } from '../core/git/repository'
+import type { DiffRequest, RecentRepo } from '../shared/domain'
 import {
   INVOKE_CHANNELS,
   type FileRequest,
@@ -10,7 +11,7 @@ import {
   type IpcResult,
 } from '../shared/ipc'
 import type { AppWindow } from './appWindow'
-import type { RecentRepos } from './recentRepos'
+import type { RecentEntry, RecentRepos } from './recentRepos'
 import type { WindowManager } from './windowManager'
 
 type Handlers = {
@@ -37,7 +38,9 @@ export function registerIpcHandlers(windows: WindowManager, recent: RecentRepos)
     'session:get': async (window) => window.session,
     'session:open-dialog': (window) => windows.openWithDialog(window),
     'session:open-path': (window, path) => windows.openPath(asString(path, 'path'), window),
-    'session:recent': () => recent.list(),
+    'session:recent': async () => Promise.all((await recent.list()).map(describeRecent)),
+    'session:forget-recent': (_window, root) => recent.forget(asString(root, 'root')),
+    'window:is-fullscreen': async (window) => window.browserWindow.isFullScreen(),
     'repo:refs': (window) => requireRepo(window).listRefs(),
     'repo:diff': (window, request) => requireRepo(window).diff(asDiffRequest(request)),
     'repo:file-lines': async (window, request) => {
@@ -70,6 +73,15 @@ export function registerIpcHandlers(windows: WindowManager, recent: RecentRepos)
       }
     })
   }
+}
+
+async function describeRecent({ root, openedAt }: RecentEntry): Promise<RecentRepo> {
+  const home = homedir()
+  const displayPath = root === home || root.startsWith(`${home}/`) ? `~${root.slice(home.length)}` : root
+  const branch = await GitRepository.open(root)
+    .then((repo) => repo.currentBranch())
+    .catch(() => null)
+  return { root, name: basename(root), displayPath, branch, openedAt }
 }
 
 function requireRepo(window: AppWindow): GitRepository {

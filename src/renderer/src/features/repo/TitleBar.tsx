@@ -1,10 +1,12 @@
-import type { RefList } from '../../../../shared/domain'
+import type { RefList, RepoSession } from '../../../../shared/domain'
 import { Icon } from '../../ui/Icon'
 import type { Layout } from '../diff/DiffTable'
 import { RefPicker } from './RefPicker'
+import { RepoSwitcher } from './RepoSwitcher'
 import type { Comparison } from './useComparison'
 
-interface ToolbarProps {
+interface TitleBarProps {
+  readonly session: RepoSession
   readonly refs: RefList
   readonly comparison: Comparison
   readonly layout: Layout
@@ -13,10 +15,16 @@ interface ToolbarProps {
   readonly loading: boolean
 }
 
-export function Toolbar({ refs, comparison, layout, onLayoutChange, stats, loading }: ToolbarProps) {
+/**
+ * The window's title bar (the native one is hidden). Empty space drags the
+ * window; double-clicking it zooms, like any macOS title bar.
+ */
+export function TitleBar({ session, refs, comparison, layout, onLayoutChange, stats, loading }: TitleBarProps) {
   return (
-    <header className="toolbar">
-      <div className="toolbar__refs">
+    <header className="titlebar">
+      <RepoSwitcher session={session} />
+      <span className="titlebar__divider" />
+      <div className="titlebar__refs">
         <RefPicker
           label="base"
           value={comparison.base}
@@ -24,7 +32,7 @@ export function Toolbar({ refs, comparison, layout, onLayoutChange, stats, loadi
           currentBranch={refs.currentBranch}
           onChange={comparison.setBase}
         />
-        <Icon name="arrowLeft" className="toolbar__arrow" />
+        <Icon name="arrowLeft" className="titlebar__arrow" />
         <RefPicker
           label="compare"
           value={comparison.compare}
@@ -35,21 +43,21 @@ export function Toolbar({ refs, comparison, layout, onLayoutChange, stats, loadi
       </div>
 
       {stats && (
-        <div className="toolbar__stats">
+        <div className="titlebar__stats">
           <span>
             {stats.files} {stats.files === 1 ? 'file' : 'files'}
           </span>
           <span className="add-count">+{stats.additions.toLocaleString()}</span>
           <span className="del-count">−{stats.deletions.toLocaleString()}</span>
-          <span className="toolbar__viewed">
+          <span className="titlebar__viewed">
             <progress max={Math.max(stats.files, 1)} value={stats.viewed} />
             {stats.viewed}/{stats.files} viewed
           </span>
         </div>
       )}
-      <span className="toolbar__spinner">{loading && <span className="spinner" aria-label="Loading" />}</span>
+      <span className="titlebar__spinner">{loading && <span className="spinner" aria-label="Loading" />}</span>
 
-      <div className="toolbar__options">
+      <div className="titlebar__options">
         <label
           className={`toggle ${comparison.canIncludeWorkingTree ? '' : 'toggle--disabled'}`}
           title={

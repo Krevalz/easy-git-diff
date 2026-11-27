@@ -9,6 +9,17 @@ export interface RepoSession {
   readonly name: string
 }
 
+export interface RecentRepo {
+  readonly root: string
+  readonly name: string
+  /** Root with the home directory shortened to `~`. */
+  readonly displayPath: string
+  /** Checked-out branch, `null` if detached or unreadable. */
+  readonly branch: string | null
+  /** Epoch milliseconds. */
+  readonly openedAt: number
+}
+
 export type RefKind = 'local' | 'remote'
 
 export interface RefInfo {

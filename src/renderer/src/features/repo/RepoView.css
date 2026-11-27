@@ -29,31 +29,60 @@
   color: var(--danger-fg);
 }
 
-/* ---------- Toolbar ---------- */
+/* ---------- Title bar ---------- */
 
-.toolbar {
+.titlebar {
   display: flex;
   align-items: center;
-  gap: 16px;
-  height: var(--toolbar-height);
-  padding: 0 16px;
+  gap: 14px;
+  height: var(--titlebar-height);
+  /* Leave room for the macOS traffic lights (hidden in fullscreen). */
+  padding: 0 14px 0 84px;
   border-bottom: 1px solid var(--border);
-  background: var(--bg-raised);
+  background: linear-gradient(to bottom, #171d26, var(--bg-raised));
+  -webkit-app-region: drag;
+}
+:root[data-fullscreen] .titlebar {
+  padding-left: 14px;
 }
 
-.toolbar__refs {
+/* Everything interactive opts out of window dragging. */
+.titlebar button,
+.titlebar input,
+.titlebar label,
+.titlebar .menu,
+.titlebar .ref-picker__popover {
+  -webkit-app-region: no-drag;
+}
+
+/* Inactive windows dim their chrome, like native macOS apps. */
+.titlebar > * {
+  transition: opacity 150ms ease;
+}
+:root[data-blurred] .titlebar > * {
+  opacity: 0.5;
+}
+
+.titlebar__divider {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+}
+
+.titlebar__refs {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
 }
 
-.toolbar__arrow {
+.titlebar__arrow {
   flex: none;
   color: var(--fg-subtle);
 }
 
-.toolbar__stats {
+.titlebar__stats {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -61,18 +90,18 @@
   font-size: 12px;
   white-space: nowrap;
 }
-.toolbar__stats .add-count,
-.toolbar__stats .del-count {
+.titlebar__stats .add-count,
+.titlebar__stats .del-count {
   font-family: var(--font-mono);
 }
 
-.toolbar__viewed {
+.titlebar__viewed {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   margin-left: 6px;
 }
-.toolbar__viewed progress {
+.titlebar__viewed progress {
   width: 60px;
   height: 6px;
   appearance: none;
@@ -81,18 +110,19 @@
   overflow: hidden;
   background: var(--border);
 }
-.toolbar__viewed progress::-webkit-progress-bar {
+.titlebar__viewed progress::-webkit-progress-bar {
   background: var(--border);
 }
-.toolbar__viewed progress::-webkit-progress-value {
+.titlebar__viewed progress::-webkit-progress-value {
   background: var(--accent);
 }
 
-.toolbar__spinner {
+.titlebar__spinner {
   width: 14px;
 }
 
-.toolbar__options {
+.titlebar__options {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -134,6 +164,134 @@
 .segmented__option--on {
   background: var(--bg-active);
   color: var(--fg);
+}
+
+@media (max-width: 1180px) {
+  .titlebar__stats {
+    display: none;
+  }
+}
+
+/* ---------- Repo switcher ---------- */
+
+.repo-switcher {
+  position: relative;
+  flex: none;
+}
+
+.repo-switcher__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 8px 0 4px;
+  border-radius: 7px;
+  color: var(--fg-muted);
+}
+.repo-switcher__button:hover,
+.repo-switcher__button[aria-expanded='true'] {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+.repo-switcher__name {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* ---------- Menu ---------- */
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  width: 300px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(21, 27, 35, 0.96);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+.menu__current {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+}
+.menu__current-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.menu__current-name {
+  font-weight: 600;
+}
+.menu__current-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+  color: var(--fg-subtle);
+  font-size: 12px;
+}
+
+.menu__separator {
+  height: 1px;
+  margin: 6px 2px;
+  background: var(--border-muted);
+}
+
+.menu__heading {
+  padding: 4px 8px;
+  color: var(--fg-subtle);
+  font-size: 12px;
+}
+
+.menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  text-align: left;
+}
+.menu__item:hover {
+  background: var(--accent);
+  color: #fff;
+}
+.menu__item:hover .menu__item-detail,
+.menu__item:hover kbd {
+  color: rgba(255, 255, 255, 0.8);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+.menu__item-icon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+}
+.menu__item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu__item-detail {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-subtle);
+  font: 11px var(--font-mono);
 }
 
 /* ---------- Ref picker ---------- */
@@ -246,17 +404,6 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px 12px 8px;
-}
-
-.sidebar__repo {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--fg-muted);
-  font-weight: 600;
 }
 
 .sidebar__tree {

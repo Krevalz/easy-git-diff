@@ -22,6 +22,10 @@ export class AppWindow {
       show: false,
       title: 'Easy Git Diff',
       backgroundColor: '#0d1117',
+      // Our own title bar: hide the native one but keep the traffic lights,
+      // vertically centred in the 52px toolbar.
+      titleBarStyle: 'hiddenInset',
+      trafficLightPosition: { x: 18, y: 19 },
       webPreferences: {
         preload: join(import.meta.dirname, '../preload/index.cjs'),
         contextIsolation: true,
@@ -40,6 +44,8 @@ export class AppWindow {
     })
 
     this.browserWindow.once('ready-to-show', () => this.browserWindow.show())
+    this.browserWindow.on('enter-full-screen', () => this.send('window:fullscreen-changed', true))
+    this.browserWindow.on('leave-full-screen', () => this.send('window:fullscreen-changed', false))
     this.browserWindow.on('closed', () => {
       this.watcher?.dispose()
       onClosed(this)

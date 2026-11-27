@@ -75,6 +75,12 @@ export class GitRepository {
     return { refs, currentBranch, defaultBase: pickDefaultBase(refs, originHeadOut.trim() || null) }
   }
 
+  /** Checked-out branch name, or `null` when HEAD is detached. */
+  async currentBranch(): Promise<string | null> {
+    const out = await this.git.text(['symbolic-ref', '--quiet', '--short', 'HEAD'], { okExitCodes: [0, 1, 128] })
+    return out.trim() || null
+  }
+
   async diff(request: DiffRequest): Promise<DiffResult> {
     const [baseSha, compareSha] = await Promise.all([this.resolveCommit(request.base), this.resolveCommit(request.compare)])
     const mergeBase = await this.mergeBase(baseSha, compareSha, request)

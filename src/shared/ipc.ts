@@ -5,7 +5,7 @@
  * Note: no channel takes a repository path. Main resolves the repository from
  * the window that sent the request, so a renderer can only read its own repo.
  */
-import type { DiffRequest, DiffResult, RefList, RepoSession, Revision } from './domain'
+import type { DiffRequest, DiffResult, RecentRepo, RefList, RepoSession, Revision } from './domain'
 
 export interface FileRequest {
   readonly revision: Revision
@@ -17,7 +17,9 @@ export interface InvokeContract {
   'session:get': { args: []; result: RepoSession | null }
   'session:open-dialog': { args: []; result: RepoSession | null }
   'session:open-path': { args: [path: string]; result: RepoSession | null }
-  'session:recent': { args: []; result: string[] }
+  'session:recent': { args: []; result: RecentRepo[] }
+  'session:forget-recent': { args: [root: string]; result: void }
+  'window:is-fullscreen': { args: []; result: boolean }
   'repo:refs': { args: []; result: RefList }
   'repo:diff': { args: [request: DiffRequest]; result: DiffResult }
   /** File contents split into lines, or `null` if the file doesn't exist at that revision. */
@@ -29,6 +31,8 @@ export interface InvokeContract {
 export interface EventContract {
   /** Something in the repository (refs, index, working tree) changed on disk. */
   'repo:changed': []
+  /** The window entered or left fullscreen (traffic lights hide in fullscreen). */
+  'window:fullscreen-changed': [fullscreen: boolean]
 }
 
 export type InvokeChannel = keyof InvokeContract
@@ -41,6 +45,8 @@ export type IpcResult<T> = { readonly ok: true; readonly value: T } | { readonly
 export interface RendererApi {
   invoke<C extends InvokeChannel>(channel: C, ...args: InvokeContract[C]['args']): Promise<InvokeContract[C]['result']>
   on<C extends EventChannel>(channel: C, listener: (...args: EventContract[C]) => void): () => void
+  /** Absolute path of a file/folder dropped onto the window. */
+  pathForFile(file: File): string
 }
 
 export const INVOKE_CHANNELS = [
@@ -48,13 +54,15 @@ export const INVOKE_CHANNELS = [
   'session:open-dialog',
   'session:open-path',
   'session:recent',
+  'session:forget-recent',
+  'window:is-fullscreen',
   'repo:refs',
   'repo:diff',
   'repo:file-lines',
   'repo:file-data-url',
 ] as const satisfies readonly InvokeChannel[]
 
-export const EVENT_CHANNELS = ['repo:changed'] as const satisfies readonly EventChannel[]
+export const EVENT_CHANNELS = ['repo:changed', 'window:fullscreen-changed'] as const satisfies readonly EventChannel[]
 
 // Compile-time guarantee that the runtime channel lists cover the whole contract.
 type AssertNever<T extends never> = T

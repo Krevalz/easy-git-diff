@@ -6,6 +6,9 @@ import { RecentRepos } from './recentRepos'
 import { WindowManager } from './windowManager'
 
 app.whenReady().then(() => {
+  // Packaged builds get the icon from the bundle; show it in the Dock during development too.
+  if (!app.isPackaged) app.dock?.setIcon(join(app.getAppPath(), 'build/icon.png'))
+
   const recent = new RecentRepos(join(app.getPath('userData'), 'recent-repos.json'))
   const windows = new WindowManager(recent)
 

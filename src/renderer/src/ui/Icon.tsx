@@ -12,6 +12,8 @@ const PATHS = {
   search: 'M7 12A5 5 0 107 2a5 5 0 000 10zM10.5 10.5L14 14',
   arrowLeft: 'M13 8H3M7 4L3 8l4 4',
   repo: 'M3 2.5h9.5v9H4.5a1.5 1.5 0 000 3h8M3 2.5v10.5',
+  close: 'M4 4l8 8M12 4l-8 8',
+  plus: 'M8 3v10M3 8h10',
 } as const
 
 export type IconName = keyof typeof PATHS
