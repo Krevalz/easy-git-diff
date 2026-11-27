@@ -1,0 +1,46 @@
+/* Design tokens — dark theme only. */
+:root {
+  color-scheme: dark;
+
+  --bg: #0d1117;
+  --bg-raised: #151b23;
+  --bg-inset: #010409;
+  --bg-hover: #1c2330;
+  --bg-active: #212a37;
+  --bg-overlay: rgba(1, 4, 9, 0.7);
+
+  --border: #2a313c;
+  --border-muted: #1f252e;
+
+  --fg: #e6edf3;
+  --fg-muted: #9198a1;
+  --fg-subtle: #656c76;
+
+  --accent: #4493f8;
+  --accent-muted: rgba(68, 147, 248, 0.15);
+
+  --add-fg: #3fb950;
+  --add-line: rgba(46, 160, 67, 0.15);
+  --add-num: rgba(46, 160, 67, 0.28);
+  --add-word: rgba(46, 160, 67, 0.4);
+
+  --del-fg: #f85149;
+  --del-line: rgba(248, 81, 73, 0.12);
+  --del-num: rgba(248, 81, 73, 0.25);
+
+  --rename-fg: #d29922;
+  --danger-fg: #f85149;
+
+  --gap-bg: rgba(56, 139, 253, 0.08);
+  --gap-fg: #8b949e;
+
+  --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  --code-size: 12px;
+  --code-line: 20px;
+
+  --radius: 6px;
+  --toolbar-height: 48px;
+  --sidebar-width: 300px;
+  --file-header-height: 44px;
+}

@@ -1,0 +1,69 @@
+.quick-open {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 12vh;
+  background: var(--bg-overlay);
+}
+
+.quick-open__panel {
+  width: min(600px, 90vw);
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+}
+
+.quick-open__input {
+  height: 34px;
+  font-size: 14px;
+}
+.quick-open .text-input-wrap > svg {
+  top: 10px;
+}
+
+.quick-open__list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.quick-open__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  text-align: left;
+}
+.quick-open__item--highlight {
+  background: var(--bg-active);
+}
+
+.quick-open__name {
+  flex: none;
+  font-weight: 500;
+}
+
+.quick-open__dir {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-subtle);
+  font-size: 12px;
+}
+
+.quick-open__empty {
+  padding: 12px;
+  color: var(--fg-subtle);
+  text-align: center;
+}

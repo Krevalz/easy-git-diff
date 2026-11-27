@@ -1,0 +1,27 @@
+.status {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  font: 600 11px var(--font-mono);
+}
+.status--added {
+  color: var(--add-fg);
+  background: rgba(63, 185, 80, 0.15);
+}
+.status--deleted {
+  color: var(--del-fg);
+  background: rgba(248, 81, 73, 0.15);
+}
+.status--modified {
+  color: var(--rename-fg);
+  background: rgba(210, 153, 34, 0.15);
+}
+.status--renamed,
+.status--copied {
+  color: var(--accent);
+  background: var(--accent-muted);
+}
+

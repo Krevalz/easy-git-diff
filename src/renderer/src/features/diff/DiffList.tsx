@@ -1,0 +1,120 @@
+import { useVirtualizer } from '@tanstack/react-virtual'
+import { useCallback, useImperativeHandle, useRef, type Ref } from 'react'
+import type { DiffResult, FileDiff } from '../../../../shared/domain'
+import type { Layout } from './DiffTable'
+import { FileCard } from './FileCard'
+import type { ReviewState } from './useReviewState'
+import './diff.css'
+
+export interface DiffListHandle {
+  scrollToFile(id: string): void
+  /** Moves to the next/previous hunk; returns false when there's none in view. */
+  stepHunk(direction: 1 | -1): boolean
+}
+
+interface DiffListProps {
+  readonly ref: Ref<DiffListHandle>
+  readonly files: readonly FileDiff[]
+  readonly result: DiffResult
+  readonly layout: Layout
+  readonly review: ReviewState
+  readonly activeId: string | null
+  readonly onActiveChange: (id: string) => void
+}
+
+const CARD_GAP = 16
+const HEADER = 44
+const LINE = 20
+/** Space kept clear under the sticky file header when jumping to a hunk. */
+const HUNK_OFFSET = HEADER + 8
+
+/** Virtualized list of file cards — only cards near the viewport are rendered. */
+export function DiffList({ ref, files, result, layout, review, activeId, onActiveChange }: DiffListProps) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  const estimateSize = useCallback(
+    (index: number) => {
+      const file = files[index]!
+      if (review.isCollapsed(file)) return HEADER + CARD_GAP + (file.collapseReason ? 40 : 0)
+      const lines = file.hunks.reduce((sum, h) => sum + h.lines.length + 1, 0)
+      return HEADER + CARD_GAP + Math.max(1, lines) * LINE
+    },
+    [files, review],
+  )
+
+  const virtualizer = useVirtualizer({
+    count: files.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize,
+    getItemKey: (index) => files[index]!.id,
+    overscan: 2,
+    paddingStart: CARD_GAP,
+    paddingEnd: CARD_GAP,
+    onChange: (instance) => {
+      const offset = (instance.scrollOffset ?? 0) + 1
+      const item = instance.getVirtualItems().find((v) => v.end - CARD_GAP > offset)
+      const file = item && files[item.index]
+      if (file && file.id !== activeId) onActiveChange(file.id)
+    },
+  })
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      scrollToFile(id) {
+        const index = files.findIndex((f) => f.id === id)
+        if (index !== -1) virtualizer.scrollToIndex(index, { align: 'start' })
+      },
+      stepHunk(direction) {
+        const container = scrollRef.current
+        if (!container) return false
+        const threshold = container.getBoundingClientRect().top + HUNK_OFFSET
+        const anchors = [...container.querySelectorAll<HTMLElement>('[data-hunk-start]')].map((el) => ({
+          el,
+          top: el.getBoundingClientRect().top,
+        }))
+        const target =
+          direction === 1 ? anchors.find((a) => a.top > threshold + 2) : anchors.findLast((a) => a.top < threshold - 2)
+        if (!target) return false
+        container.scrollTop += target.top - threshold
+        return true
+      },
+    }),
+    [files, virtualizer],
+  )
+
+  return (
+    <div className="diff-list" ref={scrollRef}>
+      <div className="diff-list__inner" style={{ height: virtualizer.getTotalSize() }}>
+        {virtualizer.getVirtualItems().map((item) => {
+          const file = files[item.index]!
+          const context = review.contextFor(file)
+          return (
+            <div
+              key={item.key}
+              ref={virtualizer.measureElement}
+              data-index={item.index}
+              className="diff-list__item"
+              style={{ top: item.start, paddingBottom: CARD_GAP }}
+            >
+              <FileCard
+                file={file}
+                layout={layout}
+                viewed={review.isViewed(file)}
+                collapsed={review.isCollapsed(file)}
+                active={file.id === activeId}
+                oldRevision={result.oldRevision}
+                newRevision={result.newRevision}
+                fileLines={context.lines}
+                expansions={context.expansions}
+                onToggleViewed={review.toggleViewed}
+                onToggleCollapsed={review.toggleCollapsed}
+                onExpand={review.expand}
+              />
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
