@@ -1,15 +1,17 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref, type RefObject } from 'react'
 import type { DiffResult, FileDiff } from '../../../../shared/domain'
+import { createScrollAnimator, flashArrival, type ScrollAnimator } from '../../lib/smoothScroll'
 import type { Layout } from './DiffTable'
 import { FileCard } from './FileCard'
 import type { ReviewState } from './useReviewState'
 import './diff.css'
 
 export interface DiffListHandle {
+  /** Smoothly scrolls a file's header to the top. */
   scrollToFile(id: string): void
-  /** Moves to the next/previous hunk; returns false when there's none in view. */
-  stepHunk(direction: 1 | -1): boolean
+  /** Smoothly moves to the next/previous hunk. Returns the id of the file it lands in, or `null` if none is nearby. */
+  stepHunk(direction: 1 | -1): string | null
 }
 
 interface DiffListProps {
@@ -32,6 +34,13 @@ const HUNK_OFFSET = HEADER + 8
 export function DiffList({ ref, files, result, layout, review, activeId, onActiveChange }: DiffListProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const viewportHeight = useElementHeight(scrollRef)
+  const animator = useRef<ScrollAnimator | null>(null)
+  useEffect(() => {
+    if (!scrollRef.current) return
+    const instance = createScrollAnimator(scrollRef.current)
+    animator.current = instance
+    return () => instance.dispose()
+  }, [])
 
   const estimateSize = useCallback(
     (index: number) => {
@@ -54,6 +63,8 @@ export function DiffList({ ref, files, result, layout, review, activeId, onActiv
     // top, so jumping to (or collapsing) one of the last files lines up too.
     paddingEnd: Math.max(CARD_GAP, viewportHeight - HEADER - 2 * CARD_GAP),
     onChange: (instance) => {
+      // Mid-animation the list sweeps past other files; only report where it lands.
+      if (animator.current?.animating) return
       const offset = (instance.scrollOffset ?? 0) + 1
       const item = instance.getVirtualItems().find((v) => v.end - CARD_GAP > offset)
       const file = item && files[item.index]
@@ -72,6 +83,8 @@ export function DiffList({ ref, files, result, layout, review, activeId, onActiv
       instance.scrollToOffset(pending.offset)
       return false
     }
+    // An animation re-reads its target every frame; don't shift under it.
+    if (animator.current?.animating) return false
     return item.start < (instance.scrollOffset ?? 0) // default behaviour
   }
 
@@ -93,21 +106,31 @@ export function DiffList({ ref, files, result, layout, review, activeId, onActiv
     () => ({
       scrollToFile(id) {
         const index = files.findIndex((f) => f.id === id)
-        if (index !== -1) virtualizer.scrollToIndex(index, { align: 'start' })
+        if (index === -1 || !animator.current) return
+        animator.current.scrollTo(
+          () => virtualizer.getOffsetForIndex(index, 'start')?.[0] ?? 0,
+          () => flashArrival(scrollRef.current?.querySelector(`[data-file-id="${CSS.escape(id)}"]`) ?? null),
+        )
       },
       stepHunk(direction) {
         const container = scrollRef.current
-        if (!container) return false
-        const threshold = container.getBoundingClientRect().top + HUNK_OFFSET
+        if (!container || !animator.current) return null
+        // Measure from where an in-flight animation will land, so repeated
+        // presses advance hunk by hunk instead of re-finding the same one.
+        const base = animator.current.destination ?? container.scrollTop
+        const containerTop = container.getBoundingClientRect().top
         const anchors = [...container.querySelectorAll<HTMLElement>('[data-hunk-start]')].map((el) => ({
           el,
-          top: el.getBoundingClientRect().top,
+          offset: el.getBoundingClientRect().top - containerTop + container.scrollTop - HUNK_OFFSET,
         }))
         const target =
-          direction === 1 ? anchors.find((a) => a.top > threshold + 2) : anchors.findLast((a) => a.top < threshold - 2)
-        if (!target) return false
-        container.scrollTop += target.top - threshold
-        return true
+          direction === 1 ? anchors.find((a) => a.offset > base + 2) : anchors.findLast((a) => a.offset < base - 2)
+        if (!target) return null
+        animator.current.scrollTo(
+          () => target.offset,
+          () => flashArrival(target.el),
+        )
+        return target.el.closest<HTMLElement>('[data-file-id]')?.dataset['fileId'] ?? null
       },
     }),
     [files, virtualizer],

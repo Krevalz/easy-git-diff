@@ -1,4 +1,4 @@
-import { memo, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import type { FileDiff } from '../../../../shared/domain'
 import type { TreeNode } from '../../lib/fileTree'
 import { Icon } from '../../ui/Icon'
@@ -22,8 +22,14 @@ export const FileTree = memo(function FileTree(props: FileTreeProps) {
       return next
     })
 
+  // Keep the active file visible as keyboard navigation moves through the list.
+  const treeRef = useRef<HTMLUListElement>(null)
+  useEffect(() => {
+    treeRef.current?.querySelector('.tree__row--active')?.scrollIntoView({ block: 'nearest' })
+  }, [props.activeId])
+
   return (
-    <ul className="tree" role="tree">
+    <ul className="tree" role="tree" ref={treeRef}>
       <TreeLevel {...props} nodes={props.nodes} depth={0} collapsedDirs={collapsedDirs} onToggleDir={toggleDir} />
     </ul>
   )
@@ -67,6 +73,7 @@ function TreeLevel(props: TreeLevelProps) {
           className={`tree__row tree__row--file ${file.id === activeId ? 'tree__row--active' : ''} ${viewed ? 'tree__row--viewed' : ''}`}
           style={indent}
           onClick={() => onSelect(file.id)}
+          onMouseDown={(e) => e.preventDefault()} // don't leave a focus ring behind when keyboard nav moves on
           title={file.id}
         >
           <StatusBadge status={file.status} />

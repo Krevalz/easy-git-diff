@@ -27,7 +27,7 @@ export const DiffTable = memo(function DiffTable({ rows, layout, tokens, onExpan
           row.type === 'gap' ? (
             <GapLine key={`g${row.gap.index}`} row={row} numCols={2} codeCols={1} onExpand={onExpand} />
           ) : (
-            <tr key={i} className={`diff__row diff__row--${row.line.kind}`} data-hunk-start={row.hunkStart || undefined}>
+            <tr key={i} className={`diff__row diff__row--${row.line.kind}`}>
               <td className="diff__num">{row.line.oldLine}</td>
               <td className="diff__num">{row.line.newLine}</td>
               <CodeCell line={row.line} tokens={lineTokens(row.line, tokens)} />
@@ -49,7 +49,7 @@ export const DiffTable = memo(function DiffTable({ rows, layout, tokens, onExpan
           row.type === 'gap' ? (
             <GapLine key={`g${row.gap.index}`} row={row} numCols={1} codeCols={3} onExpand={onExpand} />
           ) : (
-            <tr key={i} className="diff__row" data-hunk-start={row.hunkStart || undefined}>
+            <tr key={i} className="diff__row">
               <SplitHalf line={row.left} side="old" tokens={tokens} />
               <SplitHalf line={row.right} side="new" tokens={tokens} />
             </tr>
@@ -123,7 +123,8 @@ function GapLine({
 }) {
   const hidden = row.hidden === null || row.hidden > 0
   return (
-    <tr className={`diff__gap ${hidden ? '' : 'diff__gap--header-only'}`}>
+    // The row carrying a hunk's `@@` header is its navigation anchor (n/p).
+    <tr className={`diff__gap ${hidden ? '' : 'diff__gap--header-only'}`} data-hunk-start={row.hunk ? true : undefined}>
       <td className="diff__gap-actions" colSpan={numCols}>
         {row.directions.map((direction) => (
           <button

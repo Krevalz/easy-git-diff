@@ -43,16 +43,9 @@ export function RepoView({ session }: { session: RepoSession }) {
 
   const activeId = selectedId && filesById.has(selectedId) ? selectedId : (files[0]?.id ?? null)
 
-  // While a programmatic scroll settles, ignore scroll-driven "active file"
-  // updates — otherwise jumping to a short last file would select its neighbour.
-  const ignoreScrollUntil = useRef(0)
   const selectFile = useCallback((id: string) => {
-    ignoreScrollUntil.current = performance.now() + 600
     setSelectedId(id)
     listRef.current?.scrollToFile(id)
-  }, [])
-  const onScrolledTo = useCallback((id: string) => {
-    if (performance.now() > ignoreScrollUntil.current) setSelectedId(id)
   }, [])
 
   const stepFile = (delta: 1 | -1): void => {
@@ -61,12 +54,20 @@ export function RepoView({ session }: { session: RepoSession }) {
     if (next) selectFile(next.id)
   }
 
+  // Hunk steps can cross into another file; keep "active" in sync so the
+  // fallback (no more hunks nearby → next file) moves from the right place.
+  const stepHunk = (direction: 1 | -1): void => {
+    const landedIn = listRef.current?.stepHunk(direction)
+    if (landedIn) setSelectedId(landedIn)
+    else stepFile(direction)
+  }
+
   useShortcuts(
     {
       nextFile: () => stepFile(1),
       prevFile: () => stepFile(-1),
-      nextHunk: () => listRef.current?.stepHunk(1) || stepFile(1),
-      prevHunk: () => listRef.current?.stepHunk(-1) || stepFile(-1),
+      nextHunk: () => stepHunk(1),
+      prevHunk: () => stepHunk(-1),
       toggleViewed: () => {
         const file = activeId ? filesById.get(activeId) : undefined
         if (file && review.toggleViewed(file)) stepFile(1)
@@ -139,7 +140,7 @@ export function RepoView({ session }: { session: RepoSession }) {
                 layout={layout}
                 review={review}
                 activeId={activeId}
-                onActiveChange={onScrolledTo}
+                onActiveChange={setSelectedId}
               />
             )}
           </MainContent>
