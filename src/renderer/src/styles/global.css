@@ -116,6 +116,24 @@ kbd {
   pointer-events: none;
 }
 
+.copy-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  color: var(--fg-subtle);
+}
+.copy-button:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+.copy-button--copied,
+.copy-button--copied:hover {
+  color: var(--add-fg);
+}
+
 .add-count {
   color: var(--add-fg);
 }

@@ -13,6 +13,7 @@ const PATHS = {
   arrowLeft: 'M13 8H3M7 4L3 8l4 4',
   repo: 'M3 2.5h9.5v9H4.5a1.5 1.5 0 000 3h8M3 2.5v10.5',
   close: 'M4 4l8 8M12 4l-8 8',
+  copy: 'M5.5 5.5h7v8h-7zM3.5 10.5v-8h7',
   plus: 'M8 3v10M3 8h10',
 } as const
 

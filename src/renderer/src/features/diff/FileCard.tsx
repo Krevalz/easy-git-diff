@@ -3,6 +3,8 @@ import type { CollapseReason, FileDiff, Revision } from '../../../../shared/doma
 import { useFileHighlight } from '../../highlight/useFileHighlight'
 import { buildRows, type Expansions, type GapDirection, type GapRow } from '../../lib/rows'
 import { Icon } from '../../ui/Icon'
+import { displayPath } from '../../ui/clipboard'
+import { CopyButton } from '../../ui/CopyButton'
 import { StatusBadge } from '../../ui/StatusBadge'
 import { DiffTable, type Layout } from './DiffTable'
 import { ImageDiff, isImageFile } from './ImageDiff'
@@ -42,6 +44,7 @@ export const FileCard = memo(function FileCard(props: FileCardProps) {
         </button>
         <StatusBadge status={file.status} />
         <FilePath file={file} />
+        <CopyButton text={displayPath(file)} label="Copy file path" className="file__copy" />
         <span className="file__stats">
           {file.additions > 0 && <span className="add-count">+{file.additions}</span>}
           {file.deletions > 0 && <span className="del-count">−{file.deletions}</span>}

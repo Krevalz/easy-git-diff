@@ -86,7 +86,7 @@
 }
 
 .file__path {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -103,7 +103,12 @@
   color: var(--fg-subtle);
 }
 
+.file__copy {
+  margin-left: -2px;
+}
+
 .file__stats {
+  margin-left: auto;
   display: flex;
   gap: 6px;
   font: 12px var(--font-mono);

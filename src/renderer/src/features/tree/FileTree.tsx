@@ -11,6 +11,8 @@ interface FileTreeProps {
   readonly activeId: string | null
   readonly isViewed: (file: FileDiff) => boolean
   readonly onSelect: (id: string) => void
+  /** Right-click on a file copies its path. */
+  readonly onCopyPath: (file: FileDiff) => void
 }
 
 export const FileTree = memo(function FileTree(props: FileTreeProps) {
@@ -42,7 +44,7 @@ interface TreeLevelProps extends FileTreeProps {
 }
 
 function TreeLevel(props: TreeLevelProps) {
-  const { nodes, depth, collapsedDirs, onToggleDir, filesById, activeId, isViewed, onSelect } = props
+  const { nodes, depth, collapsedDirs, onToggleDir, filesById, activeId, isViewed, onSelect, onCopyPath } = props
   const indent = { paddingLeft: 8 + depth * 14 }
 
   return nodes.map((node) => {
@@ -74,7 +76,11 @@ function TreeLevel(props: TreeLevelProps) {
           style={indent}
           onClick={() => onSelect(file.id)}
           onMouseDown={(e) => e.preventDefault()} // don't leave a focus ring behind when keyboard nav moves on
-          title={file.id}
+          onContextMenu={(e) => {
+            e.preventDefault()
+            onCopyPath(file)
+          }}
+          title={`${file.id}\nRight-click to copy path`}
         >
           <StatusBadge status={file.status} />
           <span className="tree__name">{node.name}</span>

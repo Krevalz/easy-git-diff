@@ -8,7 +8,7 @@ A read-only desktop viewer for a branch's whole diff — the GitHub PR "Files ch
 - Optional **uncommitted** mode: staged, unstaged and untracked changes on top of the branch
 - Renames, image before/after previews, collapsed lockfiles / generated / huge diffs, hide-whitespace
 - Auto-refreshes when the repo changes on disk
-- Keyboard: `j`/`k` files · `n`/`p` hunks · `v` toggle viewed · `⌘P` go to file · `⌘O` open repo · `⌘1–9` recent repo (start screen)
+- Keyboard: `j`/`k` files · `n`/`p` hunks · `v` toggle viewed · `y` copy file path · `⌘P` go to file · `⌘O` open repo · `⌘1–9` recent repo (start screen)
 - Custom title bar with a repository switcher; drop a folder on the start screen to open it
 
 It never runs a git command that modifies anything.

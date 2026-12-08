@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { FileDiff, RepoSession } from '../../../../shared/domain'
 import { buildFileTree, flattenFiles } from '../../lib/fileTree'
+import { copyText, displayPath } from '../../ui/clipboard'
 import { Icon } from '../../ui/Icon'
+import { Toast } from '../../ui/Toast'
 import { DiffList, type DiffListHandle } from '../diff/DiffList'
 import type { Layout } from '../diff/DiffTable'
 import { useReviewState } from '../diff/useReviewState'
@@ -29,6 +31,8 @@ export function RepoView({ session }: { session: RepoSession }) {
   const [filter, setFilter] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [quickOpenVisible, setQuickOpenVisible] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const clearToast = useCallback(() => setToast(null), [])
   const listRef = useRef<DiffListHandle>(null)
 
   // Files in tree order, so the list, the tree and j/k all agree.
@@ -46,6 +50,12 @@ export function RepoView({ session }: { session: RepoSession }) {
   const selectFile = useCallback((id: string) => {
     setSelectedId(id)
     listRef.current?.scrollToFile(id)
+  }, [])
+
+  const copyPath = useCallback(async (file: FileDiff | undefined) => {
+    if (!file) return
+    const path = displayPath(file)
+    setToast((await copyText(path)) ? `Copied ${path}` : 'Couldn’t access the clipboard')
   }, [])
 
   const stepFile = (delta: 1 | -1): void => {
@@ -72,6 +82,7 @@ export function RepoView({ session }: { session: RepoSession }) {
         const file = activeId ? filesById.get(activeId) : undefined
         if (file && review.toggleViewed(file)) stepFile(1)
       },
+      copyPath: () => void copyPath(activeId ? filesById.get(activeId) : undefined),
       quickOpen: () => setQuickOpenVisible(true),
     },
     !quickOpenVisible,
@@ -117,10 +128,17 @@ export function RepoView({ session }: { session: RepoSession }) {
             </div>
           </div>
           <div className="sidebar__tree">
-            <FileTree nodes={tree} filesById={filesById} activeId={activeId} isViewed={review.isViewed} onSelect={selectFile} />
+            <FileTree
+              nodes={tree}
+              filesById={filesById}
+              activeId={activeId}
+              isViewed={review.isViewed}
+              onSelect={selectFile}
+              onCopyPath={(file) => void copyPath(file)}
+            />
           </div>
           <footer className="sidebar__footer">
-            <kbd>j</kbd>/<kbd>k</kbd> files · <kbd>n</kbd>/<kbd>p</kbd> hunks · <kbd>v</kbd> viewed · <kbd>⌘P</kbd> go to
+            <kbd>j</kbd>/<kbd>k</kbd> files · <kbd>n</kbd>/<kbd>p</kbd> hunks · <kbd>v</kbd> viewed · <kbd>y</kbd> copy path · <kbd>⌘P</kbd> go to
           </footer>
         </aside>
 
@@ -147,6 +165,7 @@ export function RepoView({ session }: { session: RepoSession }) {
         </main>
       </div>
 
+      {toast && <Toast message={toast} onDone={clearToast} />}
       {quickOpenVisible && <QuickOpen files={allFiles} onSelect={selectFile} onClose={() => setQuickOpenVisible(false)} />}
     </div>
   )

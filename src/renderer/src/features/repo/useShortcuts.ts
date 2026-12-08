@@ -6,11 +6,12 @@ export interface ShortcutHandlers {
   nextHunk(): void
   prevHunk(): void
   toggleViewed(): void
+  copyPath(): void
   quickOpen(): void
 }
 
 /**
- * Global review shortcuts: j/k files, n/p hunks, v viewed, ⌘P quick open.
+ * Global review shortcuts: j/k files, n/p hunks, v viewed, y copy path, ⌘P quick open.
  * Single-key shortcuts are ignored while typing in a field.
  */
 export function useShortcuts(handlers: ShortcutHandlers, enabled: boolean): void {
@@ -28,7 +29,7 @@ export function useShortcuts(handlers: ShortcutHandlers, enabled: boolean): void
       }
       if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return
 
-      const action = { j: h.nextFile, k: h.prevFile, n: h.nextHunk, p: h.prevHunk, v: h.toggleViewed }[event.key]
+      const action = { j: h.nextFile, k: h.prevFile, n: h.nextHunk, p: h.prevHunk, v: h.toggleViewed, y: h.copyPath }[event.key]
       if (action) {
         event.preventDefault()
         action()
