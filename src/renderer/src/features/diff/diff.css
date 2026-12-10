@@ -244,6 +244,22 @@
   color: var(--del-fg);
 }
 
+/* Changed words within a paired line */
+.diff__word--start {
+  border-top-left-radius: 3px;
+  border-bottom-left-radius: 3px;
+}
+.diff__word--end {
+  border-top-right-radius: 3px;
+  border-bottom-right-radius: 3px;
+}
+.diff__word--add {
+  background: var(--add-word);
+}
+.diff__word--del {
+  background: var(--del-word);
+}
+
 /* Split: color per half */
 .diff__code.diff__cell--add {
   background: var(--add-line);

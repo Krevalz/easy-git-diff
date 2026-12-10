@@ -1,7 +1,8 @@
 import { memo, useCallback, useMemo, type ReactNode } from 'react'
 import type { CollapseReason, FileDiff, Revision } from '../../../../shared/domain'
-import { useFileHighlight } from '../../highlight/useFileHighlight'
+import { displayText, useFileHighlight } from '../../highlight/useFileHighlight'
 import { buildRows, type Expansions, type GapDirection, type GapRow } from '../../lib/rows'
+import { computeEmphasis } from '../../lib/wordDiff'
 import { Icon } from '../../ui/Icon'
 import { displayPath } from '../../ui/clipboard'
 import { CopyButton } from '../../ui/CopyButton'
@@ -114,6 +115,7 @@ function TextDiff({
     () => buildRows({ hunks: file.hunks, expansions, fileLines, expandable }),
     [file.hunks, expansions, fileLines, expandable],
   )
+  const emphasis = useMemo(() => computeEmphasis(rows, (line) => displayText(line.text)), [rows])
   const tokens = useFileHighlight(file, fileLines)
   const handleExpand = useCallback(
     (gap: GapRow, direction: GapDirection) => onExpand(file, gap.gap.index, gap.gap.length, direction),
@@ -121,7 +123,7 @@ function TextDiff({
   )
   return (
     <div className="file__body">
-      <DiffTable rows={rows} layout={layout} tokens={tokens} onExpand={handleExpand} />
+      <DiffTable rows={rows} layout={layout} tokens={tokens} emphasis={emphasis} onExpand={handleExpand} />
     </div>
   )
 }

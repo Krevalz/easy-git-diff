@@ -63,6 +63,7 @@ Jump to any changed file with `⌘P`:
 
 - Diffs from the **merge-base** (`base...compare`), so you see only what the branch introduced
 - Unified or split layouts, syntax highlighting, and expandable context
+- Word-level highlighting: the exact words that changed within a line stand out, as on GitHub
 - A file tree with a filter, plus **Viewed** checkboxes that clear automatically when a file changes again
 - **Uncommitted** mode, which adds staged, unstaged and untracked changes on top of the branch
 - Renames, before/after image previews, and hide-whitespace. Lockfiles, generated files and very large diffs start collapsed

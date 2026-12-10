@@ -27,6 +27,7 @@
   --del-fg: #f85149;
   --del-line: rgba(248, 81, 73, 0.12);
   --del-num: rgba(248, 81, 73, 0.25);
+  --del-word: rgba(248, 81, 73, 0.4);
 
   --rename-fg: #d29922;
   --danger-fg: #f85149;

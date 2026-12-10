@@ -3,6 +3,7 @@ import type { DiffLine, Hunk } from '../../../../shared/domain'
 import type { Token } from '../../highlight/highlighter'
 import { displayText, type FileTokens } from '../../highlight/useFileHighlight'
 import { toSplitRows, type GapDirection, type GapRow, type Row } from '../../lib/rows'
+import { splitByRanges, type Emphasis, type Range } from '../../lib/wordDiff'
 import { Icon } from '../../ui/Icon'
 
 export type Layout = 'unified' | 'split'
@@ -11,10 +12,12 @@ interface DiffTableProps {
   readonly rows: readonly Row[]
   readonly layout: Layout
   readonly tokens: FileTokens | null
+  /** Changed words within paired add/del lines. */
+  readonly emphasis: Emphasis
   readonly onExpand: (gap: GapRow, direction: GapDirection) => void
 }
 
-export const DiffTable = memo(function DiffTable({ rows, layout, tokens, onExpand }: DiffTableProps) {
+export const DiffTable = memo(function DiffTable({ rows, layout, tokens, emphasis, onExpand }: DiffTableProps) {
   return layout === 'unified' ? (
     <table className="diff diff--unified">
       <colgroup>
@@ -30,7 +33,7 @@ export const DiffTable = memo(function DiffTable({ rows, layout, tokens, onExpan
             <tr key={i} className={`diff__row diff__row--${row.line.kind}`}>
               <td className="diff__num">{row.line.oldLine}</td>
               <td className="diff__num">{row.line.newLine}</td>
-              <CodeCell line={row.line} tokens={lineTokens(row.line, tokens)} />
+              <CodeCell line={row.line} tokens={lineTokens(row.line, tokens)} ranges={emphasis.get(row.line)} />
             </tr>
           ),
         )}
@@ -50,8 +53,8 @@ export const DiffTable = memo(function DiffTable({ rows, layout, tokens, onExpan
             <GapLine key={`g${row.gap.index}`} row={row} numCols={1} codeCols={3} onExpand={onExpand} />
           ) : (
             <tr key={i} className="diff__row">
-              <SplitHalf line={row.left} side="old" tokens={tokens} />
-              <SplitHalf line={row.right} side="new" tokens={tokens} />
+              <SplitHalf line={row.left} side="old" tokens={tokens} emphasis={emphasis} />
+              <SplitHalf line={row.right} side="new" tokens={tokens} emphasis={emphasis} />
             </tr>
           ),
         )}
@@ -60,7 +63,17 @@ export const DiffTable = memo(function DiffTable({ rows, layout, tokens, onExpan
   )
 })
 
-function SplitHalf({ line, side, tokens }: { line: DiffLine | null; side: 'old' | 'new'; tokens: FileTokens | null }) {
+function SplitHalf({
+  line,
+  side,
+  tokens,
+  emphasis,
+}: {
+  line: DiffLine | null
+  side: 'old' | 'new'
+  tokens: FileTokens | null
+  emphasis: Emphasis
+}) {
   if (!line) {
     return (
       <>
@@ -73,31 +86,58 @@ function SplitHalf({ line, side, tokens }: { line: DiffLine | null; side: 'old' 
   return (
     <>
       <td className={`diff__num diff__cell--${kind}`}>{side === 'old' ? line.oldLine : line.newLine}</td>
-      <CodeCell line={line} tokens={lineTokens(line, tokens, side)} className={`diff__cell--${kind}`} />
+      <CodeCell
+        line={line}
+        tokens={lineTokens(line, tokens, side)}
+        ranges={emphasis.get(line)}
+        className={`diff__cell--${kind}`}
+      />
     </>
   )
 }
 
 const MARKERS: Record<DiffLine['kind'], string> = { add: '+', del: '-', context: ' ' }
 
-function CodeCell({ line, tokens, className }: { line: DiffLine; tokens: Token[] | undefined; className?: string }) {
+function CodeCell({
+  line,
+  tokens,
+  ranges,
+  className,
+}: {
+  line: DiffLine
+  tokens: Token[] | undefined
+  ranges: readonly Range[] | undefined
+  className?: string
+}) {
+  const text = displayText(line.text)
+  const segments = splitByRanges(tokens ?? [{ content: text }], ranges ?? [], text.length)
   return (
     <td className={`diff__code ${className ?? ''}`}>
       <span className="diff__marker" aria-hidden="true">
         {MARKERS[line.kind]}
       </span>
-      {tokens ? (
-        tokens.map((token, i) => (
-          <span key={i} style={token.color ? { color: token.color } : undefined}>
-            {token.content}
-          </span>
-        ))
-      ) : (
-        <span>{displayText(line.text)}</span>
-      )}
+      {segments.map((segment, i) => (
+        <span
+          key={i}
+          className={segment.changed ? wordClass(line.kind, segments[i - 1]?.changed, segments[i + 1]?.changed) : undefined}
+          style={segment.color ? { color: segment.color } : undefined}
+        >
+          {segment.content}
+        </span>
+      ))}
       {line.noNewline && <span className="diff__no-newline" title="No newline at end of file">⏎</span>}
     </td>
   )
+}
+
+/** A changed run can span several syntax tokens: only its outer ends are rounded. */
+function wordClass(kind: DiffLine['kind'], prevChanged: boolean | undefined, nextChanged: boolean | undefined): string {
+  return [
+    'diff__word',
+    `diff__word--${kind}`,
+    prevChanged ? '' : 'diff__word--start',
+    nextChanged ? '' : 'diff__word--end',
+  ].join(' ')
 }
 
 /** Picks tokens for a line: deletions read the old side, everything else the new side. */
