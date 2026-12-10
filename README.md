@@ -27,6 +27,8 @@ Either:
 - **Double-click the app** inside `dist/mac-arm64/` (or `dist/mac/`), or
 - **Wait a minute, then use Spotlight.** It takes macOS a little while to index a new app. After that, press `⌘ Space` and type **Easy Git Diff**.
 
+<img src="docs/screenshots/spotlight.png" alt="Easy Git Diff in Spotlight search" width="560">
+
 ### Should I move it to Applications?
 
 **We recommend leaving it in `dist`.** Each `npm run dist` rebuilds the app in the same place, so Spotlight keeps showing one up-to-date **Easy Git Diff**.
